@@ -1,0 +1,43 @@
+# 凭证与环境（绝不进入镜像）
+.env
+.env.*
+!.env.example
+
+# 版本控制与本地虚拟环境
+.git
+.gitignore
+.venv
+venv
+backend/.venv
+backend/venv
+
+# 依赖与构建产物（构建阶段重新生成）
+node_modules
+frontend/node_modules
+frontend/dist
+
+# 数据库与运行时数据
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
+
+# Python / 前端缓存与中间产物
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+*.tsbuildinfo
+
+# 测试与文档（镜像不需要）
+tests/
+backend/tests/
+docs/
+
+# 其他
+*.log
+.DS_Store
+README.md
+start.bat
+start.sh
+docker-compose.yml

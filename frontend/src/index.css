@@ -1,0 +1,176 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0e1116;
+  --surface: #151a21;
+  --surface-2: #1c222b;
+  --text: #e8e6df;
+  --text-2: #a8a79f;
+  --text-3: #6e727b;
+  --accent: #c8a45c;
+  --line: rgba(255, 255, 255, 0.08);
+  --temp: #d98e5b;
+  --ph: #7fa8c9;
+  --tds: #8fbf9f;
+  --ok: #7fa88f;
+  --warn: #d9a441;
+  --danger: #c4604e;
+  --radius: 5px;
+  --gap-card: 18px;
+  --gap-section: 40px;
+  --serif: 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --sans: 'Inter', 'PingFang SC', system-ui, sans-serif;
+}
+
+[data-theme='light'] {
+  --bg: #f4f1ea;
+  --surface: #fffdf8;
+  --surface-2: #ece8de;
+  --text: #242521;
+  --text-2: #5c5f59;
+  --text-3: #8b8e86;
+  --line: rgba(24, 24, 20, 0.12);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  font-weight: 500;
+  margin: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+::selection {
+  background: rgba(200, 164, 92, 0.28);
+}
+
+/* ---- 移动端触摸与可读性基线（<768px）---- */
+@media (max-width: 767px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* 所有可点击元素满足 44×44px 触摸目标 */
+  button,
+  [role='button'],
+  a,
+  .MuiButton-root,
+  .MuiIconButton-root,
+  .MuiToggleButton-root,
+  .MuiTab-root,
+  .MuiCheckbox-root,
+  .MuiSwitch-root {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  /* iOS 输入框聚焦不自动缩放 */
+  input,
+  textarea,
+  select,
+  .MuiInputBase-input {
+    font-size: 16px !important;
+  }
+
+  /* 辅助文字在移动端不小于 14px（覆盖行内小字号） */
+  [style*='font-size: 10px'],
+  [style*='font-size:11px'],
+  [style*='font-size: 11px'],
+  [style*='font-size:12px'],
+  [style*='font-size: 12px'],
+  [style*='font-size:13px'],
+  [style*='font-size: 13px'] {
+    font-size: 14px !important;
+  }
+
+  /* 移动端卡片与列表禁止横向溢出 */
+  main,
+  section,
+  article {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .touch-scroll {
+    overflow-x: auto;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .touch-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 移动端 MUI 弹窗改为底部抽屉风格 */
+  .MuiDialog-paper {
+    margin: 0 !important;
+    max-height: 92vh !important;
+    border-radius: 12px 12px 0 0 !important;
+    align-self: flex-end !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,21 @@
+services:
+  smart-aquarium:
+    build: .
+    image: smart-aquarium:local
+    container_name: smart-aquarium
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-8000}:8000"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      API_HOST: 0.0.0.0
+      DB_PATH: /app/data/smart_aquarium.db
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

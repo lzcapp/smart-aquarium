@@ -1,0 +1,31 @@
+# 环境与凭证（严禁入库）
+.env
+.env.local
+.env.*.local
+frontend/.env
+frontend/.env.local
+
+# 数据库与运行时数据
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
+
+# 前端依赖与构建产物
+node_modules/
+dist/
+.vite/
+
+# Python 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.tsbuildinfo
+.pytest_cache/
+.mypy_cache/
+
+# 日志与其他
+*.log
+.DS_Store
+Thumbs.db

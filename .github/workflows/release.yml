@@ -1,0 +1,77 @@
+name: Release · 打标签自动发布镜像与 Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-push:
+    name: 构建并推送多平台镜像
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 设置 QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: 设置 Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 登录 Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 构建并推送
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/smart-aquarium:${{ github.ref_name }}
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/smart-aquarium:latest
+            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            ghcr.io/${{ github.repository }}:latest
+
+  create-release:
+    name: 创建 GitHub Release
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 生成 Release 说明
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            ## 容器镜像
+
+            - Docker Hub：`docker.io/${{ secrets.DOCKERHUB_USERNAME }}/smart-aquarium:${{ github.ref_name }}`
+            - Docker Hub（latest）：`docker.io/${{ secrets.DOCKERHUB_USERNAME }}/smart-aquarium:latest`
+            - GHCR：`ghcr.io/${{ github.repository }}:${{ github.ref_name }}`
+            - GHCR（latest）：`ghcr.io/${{ github.repository }}:latest`
+
+            ## 快速部署
+
+            ```bash
+            docker pull ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            docker run -d --name smart-aquarium -p 8000:8000 \
+              -v $(pwd)/data:/app/data --env-file .env \
+              ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+            ```

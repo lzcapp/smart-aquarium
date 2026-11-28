@@ -1,0 +1,278 @@
+classDiagram
+    direction TB
+
+    class SourceKind {
+        <<enumeration>>
+        CLOUD
+        LAN
+        MANUAL
+        SIMULATION
+    }
+    class SourceMode {
+        <<enumeration>>
+        AUTO
+        CLOUD
+        LAN
+        MANUAL
+        SIMULATION
+    }
+    class SourceHealth {
+        <<enumeration>>
+        OK
+        DEGRADED
+        UNAVAILABLE
+    }
+    class MetricType {
+        <<enumeration>>
+        WATER_TEMP
+        AIR_TEMP
+        HUMIDITY
+        PH
+        TDS
+        POWER_W
+        ENERGY_KWH
+    }
+    class DataQuality {
+        <<enumeration>>
+        REAL
+        SIMULATED
+        MANUAL
+    }
+
+    class Reading {
+        +SourceKind source
+        +str source_device_id
+        +MetricType metric
+        +float value
+        +str unit
+        +datetime ts
+        +DataQuality quality
+    }
+    class Device {
+        +str id
+        +str name
+        +DeviceType type
+        +bool online
+        +dict properties
+        +SourceKind source
+    }
+    class CommandResult {
+        +bool ok
+        +str device_id
+        +str command
+        +str message
+        +datetime executed_at
+        +bool simulated
+    }
+    class EnergyPoint {
+        +date date
+        +float kwh
+    }
+    class SourceCapabilities {
+        +bool read_metrics
+        +bool read_devices
+        +bool control_device
+        +bool run_scene
+        +bool statistics
+    }
+    class HealthStatus {
+        +SourceHealth state
+        +str detail
+        +datetime checked_at
+    }
+
+    class DataSource {
+        <<protocol>>
+        +str name
+        +SourceKind kind
+        +capabilities() SourceCapabilities
+        +credential_configured() bool
+        +health() HealthStatus
+        +read_metrics(metric, since, until, device_id) List~Reading~
+        +read_devices() List~Device~
+        +control_device(device_id, command) CommandResult
+        +run_scene(scene_id) CommandResult
+        +get_statistics(device_id, days) List~EnergyPoint~
+    }
+    class MijiaCloudSource {
+        -bool _available
+        -MiijaClient client
+        +capabilities() SourceCapabilities
+        +credential_configured() bool
+        +health() HealthStatus
+        +read_metrics(metric, since, until, device_id) List~Reading~
+        +read_devices() List~Device~
+        +control_device(device_id, command) CommandResult
+        +run_scene(scene_id) CommandResult
+        +get_statistics(device_id, days) List~EnergyPoint~
+    }
+    class MijiaMiIOSource {
+        -bool _available
+        -dict devices_cfg
+        +capabilities() SourceCapabilities
+        +credential_configured() bool
+        +health() HealthStatus
+        +read_devices() List~Device~
+        +control_device(device_id, command) CommandResult
+    }
+    class ManualSource {
+        -ReadingRepo repo
+        +capabilities() SourceCapabilities
+        +credential_configured() bool
+        +health() HealthStatus
+        +read_metrics(metric, since, until, device_id) List~Reading~
+    }
+    class SimulationSource {
+        -int seed
+        +capabilities() SourceCapabilities
+        +credential_configured() bool
+        +health() HealthStatus
+        +read_metrics(metric, since, until, device_id) List~Reading~
+        +read_devices() List~Device~
+        +control_device(device_id, command) CommandResult
+        +get_statistics(device_id, days) List~EnergyPoint~
+    }
+    class DataSourceManager {
+        -Settings settings
+        -Dict~SourceKind,DataSource~ sources
+        -SourceMode mode
+        -DataSource active_source
+        -Dict failure_counts
+        -asyncio.Task probe_task
+        +active() DataSource
+        +status() SourceStatusDTO
+        +read_metrics(metric, since, until) List~Reading~
+        +read_devices() List~Device~
+        +control_device(device_id, command) CommandResult
+        +run_scene(scene_id) CommandResult
+        +test_connection(kind) TestResultDTO
+        +set_mode(mode) SourceStatusDTO
+        +reload_credentials() SourceStatusDTO
+        +probe_once() None
+        +start_probe() None
+    }
+
+    class Creature {
+        +int id
+        +int owner_id
+        +str name
+        +str category
+        +int count
+        +str added_on
+        +str status
+        +str note
+        +float unit_price
+    }
+    class MaintenanceTask {
+        +int id
+        +int owner_id
+        +str title
+        +str type
+        +str last_done_on
+        +int interval_days
+        +str next_due_on
+        +str status
+    }
+    class MaintenanceLog {
+        +int id
+        +int task_id
+        +str done_on
+        +str done_at
+        +str next_due_on
+    }
+    class AppSetting {
+        +int id
+        +int owner_id
+        +str key
+        +str value_json
+    }
+
+    class BaseRepository {
+        <<generic T>>
+        +int owner_id
+        +get(id) T
+        +list(filters) List~T~
+        +create(data) T
+        +update(id, data) T
+        +delete(id) bool
+    }
+    class CreatureRepo
+    class MaintenanceRepo {
+        +list_due(today) List~MaintenanceTask~
+        +add_log(task, done_on, next_due) MaintenanceLog
+    }
+    class ReadingRepo {
+        +query(metric, since, until, sources) List~Reading~
+        +bulk_upsert(items) int
+        +latest(metrics) dict
+    }
+    class SettingRepo {
+        +get(key, default) Any
+        +set(key, value) AppSetting
+    }
+
+    class CreatureService {
+        +list(filters) dict
+        +create(data) Creature
+        +update(id, data) Creature
+        +delete(id) bool
+    }
+    class MaintenanceService {
+        +list(view) dict
+        +check_in(id, done_on, note) dict
+        +today_tasks() List~dict~
+        +refresh_overdue() None
+    }
+    class ReadingService {
+        +trend(metric, days, sources) dict
+        +latest() dict
+        +create_manual(data) Reading
+    }
+    class DashboardService {
+        +summary() dict
+    }
+    class DeviceService {
+        +list_devices() List~Device~
+        +control(device_id, command) CommandResult
+        +run_scene(scene_id) CommandResult
+        +energy(device_id, days) List~EnergyPoint~
+    }
+    class AlertService {
+        +evaluate(metrics, devices, settings) List~dict~
+    }
+
+    DataSource <|.. MijiaCloudSource
+    DataSource <|.. MijiaMiIOSource
+    DataSource <|.. ManualSource
+    DataSource <|.. SimulationSource
+    DataSourceManager o-- DataSource : 注册与降级
+    DataSourceManager --> SourceMode
+    DataSourceManager --> HealthStatus
+    DataSource --> Reading
+    DataSource --> Device
+    DataSource --> SourceCapabilities
+    DataSource --> CommandResult
+
+    BaseRepository <|-- CreatureRepo
+    BaseRepository <|-- MaintenanceRepo
+    BaseRepository <|-- ReadingRepo
+    BaseRepository <|-- SettingRepo
+    CreatureService --> CreatureRepo
+    CreatureService --> Creature
+    MaintenanceService --> MaintenanceRepo
+    MaintenanceRepo --> MaintenanceTask
+    MaintenanceRepo --> MaintenanceLog
+    MaintenanceTask "1" -- "*" MaintenanceLog : 打卡记录
+    ReadingService --> ReadingRepo
+    ReadingRepo --> Reading
+    DeviceService --> DataSourceManager
+    DashboardService --> ReadingService
+    DashboardService --> MaintenanceService
+    DashboardService --> CreatureService
+    DashboardService --> DeviceService
+    DashboardService --> AlertService
+    AlertService --> SettingRepo
+    SettingRepo --> AppSetting
+    Reading --> MetricType
+    Reading --> DataQuality
+    Reading --> SourceKind

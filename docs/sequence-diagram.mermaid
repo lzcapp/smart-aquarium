@@ -1,0 +1,60 @@
+%% 主流程：仪表盘加载与数据源自动降级（含凭证热生效与 30 秒内降级）
+%% 另外两个场景（设备控制下发 / 维护一键打卡）见 docs/ARCHITECTURE.md 第 4.2、4.3 节。
+
+sequenceDiagram
+    autonumber
+    actor U as 用户
+    participant P as DashboardPage
+    participant C as api/client
+    participant R as dashboard API
+    participant S as DashboardService
+    participant M as DataSourceManager
+    participant CL as MijiaCloudSource
+    participant LA as MijiaMiIOSource
+    participant SI as SimulationSource
+    participant RP as ReadingRepo
+
+    U->>P: 打开首页 /
+    P->>C: GET /api/dashboard/summary
+    C->>R: HTTP 请求
+    R->>S: summary()
+    S->>M: active()
+    M->>CL: credential_configured()
+    CL-->>M: false (.env 无凭证)
+    M->>LA: credential_configured()
+    LA-->>M: false (无 MIIO_DEVICES_JSON)
+    M->>SI: health()
+    SI-->>M: OK
+    M-->>S: active = SimulationSource
+    S->>M: read_metrics(WATER_TEMP, now-30d, now)
+    M->>SI: read_metrics(...)
+    SI-->>M: 30 天确定性序列 (quality=SIMULATED)
+    S->>RP: query(metric, since, until, sources=[MANUAL])
+    RP-->>S: 手动录入记录 (quality=MANUAL)
+    S->>S: 合并按 ts 排序 + AlertService.evaluate()
+    S-->>R: DashboardSummaryDTO(isSimulation=true)
+    R-->>C: {code:0, data:{...}}
+    C-->>P: 渲染指标/趋势/待办/设备
+    P->>P: SourceBadge 显示「演示模式 · 仿真数据」
+
+    Note over U,M: 用户在数据源设置页保存凭证（写 .env，不重启）
+    U->>P: 填写凭证并保存
+    P->>C: PUT /api/datasource/credentials
+    C->>M: reload_credentials()
+    M->>CL: 重建客户端 + health()
+    CL-->>M: OK (真实设备可读)
+    M-->>C: SourceStatusDTO(activeSource=CLOUD, isSimulation=false)
+    C-->>P: 徽标切为「米家云端 · 实时」
+    P->>C: 重新 GET /api/dashboard/summary
+    C-->>P: 真实数据 + quality=REAL
+
+    Note over M,SI: 真实源失效（后台 10s 探活，连续 2 次失败 ≤30s）
+    M->>CL: probe_once() 超时/异常
+    CL-->>M: UNAVAILABLE(脱敏原因)
+    M->>M: failureCounts[CLOUD] += 1
+    M->>CL: probe_once() 第 2 次失败
+    M->>SI: 切换 active = SimulationSource
+    M->>M: 发布状态事件 degradedReason
+    P->>C: 15s 轮询 GET /api/status
+    C-->>P: isSimulation=true + 降级原因
+    P->>P: 徽标恢复「演示模式 · 仿真数据」并提示原因
