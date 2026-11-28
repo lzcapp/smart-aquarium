@@ -17,7 +17,10 @@ docker compose logs -f smart-aquarium
 ```
 
 - 宿主端口由 `.env` 的 `API_PORT` 控制（默认 8000）；容器内固定监听 8000。
-- SQLite 数据通过 `./data:/app/data` 卷持久化，容器重建不丢数据。
+- SQLite 数据通过 `${DATA_HOST_DIR:-./data}:/app/data` 卷持久化，容器重建不丢数据。
+  - 宿主机路径由 `.env` 的 `DATA_HOST_DIR` 控制，默认项目内 `./data`。
+  - **云服务器建议使用专用目录**，例如 `DATA_HOST_DIR=/srv/smart-aquarium/data`，避免多个应用共用 `/data` 互相覆盖，也便于整目录备份与迁移。
+  - 容器内路径固定为 `/app/data`；该目录需可写（SQLite 会在同目录生成 `-wal` / `-shm` 临时文件），不要只挂载单个文件。
 - 健康检查每 30 秒调用 `/api/health`，失败 3 次标记 unhealthy。
 - 镜像为多阶段构建：Node 20 构建前端 → Python 3.11-slim 运行后端，镜像内**不含 `.env`、凭证、可选米家依赖与测试数据**。
 
@@ -28,9 +31,10 @@ docker compose logs -f smart-aquarium
 ```bash
 # GHCR（公开镜像可直接拉取）
 docker pull ghcr.io/OWNER/smart-aquarium:latest
+# 宿主机数据目录建议使用专用路径（示例 /srv/smart-aquarium/data），避免与其他应用共用 /data
 docker run -d --name smart-aquarium \
   -p 8000:8000 \
-  -v "$(pwd)/data:/app/data" \
+  -v /srv/smart-aquarium/data:/app/data \
   --env-file .env \
   --restart unless-stopped \
   ghcr.io/OWNER/smart-aquarium:latest

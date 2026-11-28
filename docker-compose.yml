@@ -7,7 +7,8 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     volumes:
-      - ./data:/app/data
+      # 宿主机数据目录：默认项目内 ./data；云服务器建议专用目录（如 /srv/smart-aquarium/data）
+      - ${DATA_HOST_DIR:-./data}:/app/data
     env_file:
       - .env
     environment:
